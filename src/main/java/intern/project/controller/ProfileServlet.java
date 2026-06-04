@@ -1,65 +1,54 @@
 package intern.project.controller;
 
-import intern.project.dto.ProfileResponseDTO;
 import intern.project.model.User;
 import intern.project.util.JsonUtil;
-import jakarta.servlet.ServletException;
+
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+
 import java.io.IOException;
-import java.text.SimpleDateFormat;
-import java.util.Date;
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 
 @WebServlet("/profile")
 public class ProfileServlet extends HttpServlet {
 
     @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-        
-        response.setContentType("application/json");
-        response.setCharacterEncoding("UTF-8");
+    protected void doGet(HttpServletRequest req,HttpServletResponse resp)throws IOException {
+        resp.setContentType("application/json");
 
-        HttpSession session = request.getSession(false);
-        if (session == null || session.getAttribute("user") == null) {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.getWriter().write("{\"status\":\"FAILED\",\"message\":\"Unauthorized\"}");
+        HttpSession session = req.getSession(false);
+
+        if(session == null || session.getAttribute("user") == null) {
+
+            resp.setStatus(401);
+            Map<String, String> response = Map.of("status", "ERROR");
+            JsonUtil.getMapper().writeValue(resp.getWriter(), response);
             return;
         }
 
         User user = (User) session.getAttribute("user");
 
-        // Calculate remaining session time in minutes
-        long currentTimeMs = System.currentTimeMillis();
-        long lastAccessedTimeMs = session.getLastAccessedTime();
-        long maxInactiveIntervalSec = session.getMaxInactiveInterval();
-        
-        long expiryTimeMs = lastAccessedTimeMs + (maxInactiveIntervalSec * 1000L);
-        long remainingTimeMs = expiryTimeMs - currentTimeMs;
-        
-        // Round up to nearest minute
-        long remainingMinutes = Math.max(0, (remainingTimeMs + 59999) / 60000);
+        Map<String,Object> result = new HashMap<>();
 
-        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
-        String creationTime = sdf.format(new Date(session.getCreationTime()));
-        String expiryTime = sdf.format(new Date(expiryTimeMs));
+        result.put("status","SUCCESS");
+        result.put("id",user.getId());
+        result.put("name",user.getName());
+        result.put("username",user.getuname());
+        result.put("email",user.getEmail());
 
-        ProfileResponseDTO profileResponse = new ProfileResponseDTO(
-            "SUCCESS",
-            user.getId(),
-            user.getName(),
-            user.getuname(),
-            user.getEmail(),
-            session.getId(),
-            creationTime,
-            expiryTime,
-            remainingMinutes + " Minutes"
-        );
+        result.put("sessionId",session.getId());
 
-        response.setStatus(HttpServletResponse.SC_OK);
-        JsonUtil.writeValue(response.getWriter(), profileResponse);
+        result.put("creationTime",new java.util.Date(session.getCreationTime()).toString());
+
+        result.put("expiryTime",session.getAttribute("expiry").toString());
+
+        result.put("expiresIn","5 minute(s)");
+
+        JsonUtil.getMapper().writeValue(resp.getWriter(),result);
     }
 }

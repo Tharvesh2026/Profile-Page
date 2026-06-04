@@ -1,56 +1,59 @@
 package intern.project.controller;
 
-import intern.project.dto.SignupRequestDTO;
-import intern.project.dto.SignupResponseDTO;
-import intern.project.service.AuthService;
-import intern.project.service.AuthServiceImpl;
-import intern.project.exception.ValidationException;
-import intern.project.exception.DatabaseException;
+import com.fasterxml.jackson.databind.JsonNode;
+import intern.project.dao.UserDAOImpl;
+import intern.project.model.User;
 import intern.project.util.JsonUtil;
-import intern.project.audit.AuditService;
-import jakarta.servlet.ServletException;
+
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+
+
 import java.io.IOException;
+import java.util.Map;
 
 @WebServlet("/signup")
 public class SignupServlet extends HttpServlet {
-    private final AuthService authService = new AuthServiceImpl();
+
+    private final UserDAOImpl dao =
+            new UserDAOImpl();
 
     @Override
-    protected void doPost(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-        
-        response.setContentType("application/json");
-        response.setCharacterEncoding("UTF-8");
-        SignupResponseDTO responseDTO = new SignupResponseDTO();
+    protected void doPost(HttpServletRequest req,HttpServletResponse resp)throws IOException {
+        resp.setContentType("application/json");
 
-        try {
-            SignupRequestDTO signupReq = JsonUtil.readValue(request.getInputStream(), SignupRequestDTO.class);
-            authService.register(signupReq);
-            
-            // Log audit event
-            AuditService.logEvent("USER_REGISTERED", "username=" + signupReq.getUsername());
+        JsonNode json = JsonUtil.getMapper().readTree(req.getReader());
 
-            responseDTO.setStatus("SUCCESS");
-            responseDTO.setMessage("Registration Successful");
-            response.setStatus(HttpServletResponse.SC_OK);
-        } catch (ValidationException e) {
-            responseDTO.setStatus("FAILED");
-            responseDTO.setMessage(e.getMessage());
-            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-        } catch (DatabaseException e) {
-            responseDTO.setStatus("FAILED");
-            responseDTO.setMessage("Database error occurred: " + e.getMessage());
-            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-        } catch (Exception e) {
-            responseDTO.setStatus("FAILED");
-            responseDTO.setMessage("An unexpected error occurred: " + e.getMessage());
-            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        String name = json.get("name").asText();
+        String email = json.get("email").asText();
+        String username = json.get("username").asText();
+        String password = json.get("password").asText();
+
+        if(dao.userExists(username)) {
+            resp.setStatus(400);
+            JsonUtil.getMapper().writeValue(
+                    resp.getWriter(),
+                    Map.of(
+                            "status","ERROR",
+                            "message","Username already exists"
+                    )
+            );
+            return;
         }
 
-        JsonUtil.writeValue(response.getWriter(), responseDTO);
+        User user = new User(
+                        username,
+                        email,
+                        password,
+                        name
+                );
+
+        boolean success = dao.saveUser(user);
+
+        String status = success ? "SUCCESS" : "ERROR";
+        Map<String, String> response = Map.of("status", status);
+        JsonUtil.getMapper().writeValue(resp.getWriter(), response);
     }
 }
