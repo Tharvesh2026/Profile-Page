@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Register</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:linear-gradient(135deg,#667eea,#764ba2);
+}
+
+.container{
+    width:400px;
+}
+
+.card{
+    background:#fff;
+    padding:35px;
+    border-radius:15px;
+    box-shadow:0 15px 35px rgba(0,0,0,0.2);
+}
+
+.card h1{
+    text-align:center;
+    color:#333;
+    margin-bottom:25px;
+}
+
+.form-group{
+    margin-bottom:18px;
+}
+
+label{
+    display:block;
+    margin-bottom:8px;
+    font-weight:600;
+    color:#444;
+}
+
+input{
+    width:100%;
+    padding:12px 14px;
+    border:1px solid #ddd;
+    border-radius:8px;
+    font-size:15px;
+    transition:0.3s;
+}
+
+input:focus{
+    outline:none;
+    border-color:#667eea;
+    box-shadow:0 0 8px rgba(102,126,234,0.3);
+}
+
+.btn{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:8px;
+    background:#667eea;
+    color:white;
+    font-size:16px;
+    font-weight:bold;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+.btn:hover{
+    background:#5563d6;
+}
+
+.footer{
+    margin-top:20px;
+    text-align:center;
+}
+
+.footer a{
+    text-decoration:none;
+    color:#667eea;
+    font-weight:600;
+}
+
+.footer a:hover{
+    text-decoration:underline;
+}
+
+.error{
+    color:red;
+    font-size:14px;
+    margin-top:10px;
+    text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <div class="card">
+
+        <h1>Create Account</h1>
+
+        <form action="ValidateSignup" method="post"
+              onsubmit="return validateForm()">
+
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text"
+                       id="username"
+                       name="username"
+                       placeholder="Enter username">
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password"
+                       id="password"
+                       name="password"
+                       placeholder="Enter password">
+            </div>
+
+            <div class="form-group">
+                <label for="confirmPassword">Confirm Password</label>
+                <input type="password"
+                       id="confirmPassword"
+                       name="confirmPassword"
+                       placeholder="Confirm password">
+            </div>
+
+            <div id="errorMsg" class="error"></div>
+
+            <button type="submit" class="btn">
+                Register
+            </button>
+
+        </form>
+
+        <div class="footer">
+            Already have an account?
+            <a href="index.html">Login</a>
+        </div>
+
+    </div>
+</div>
+
+<script>
+function validateForm(){
+
+    let uname = document.getElementById("username").value.trim();
+    let pwd = document.getElementById("password").value.trim();
+    let cpwd = document.getElementById("confirmPassword").value.trim();
+
+    let error = document.getElementById("errorMsg");
+
+    error.innerHTML = "";
+
+    if(uname === "" || pwd === "" || cpwd === ""){
+        error.innerHTML = "All fields are required";
+        return false;
+    }
+
+    if(pwd.length < 6){
+        error.innerHTML = "Password must contain at least 6 characters";
+        return false;
+    }
+
+    if(pwd !== cpwd){
+        error.innerHTML = "Passwords do not match";
+        return false;
+    }
+    return true;
+}
+</script>
+
+</body>
+</html>
